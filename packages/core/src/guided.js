@@ -2,6 +2,7 @@
 // strategy with rules, costs and sizing, plus plain-English explanations of each choice.
 import { normalizeStrategy, SMALL_ACCOUNT_PRESETS } from "./catalog.js";
 import { OPTION_DEFAULTS } from "./options.js";
+import { hasLiquidOptions } from "./liquidity.js";
 
 const price = () => ({ type: "price", params: { source: "close" } });
 const ema = (length) => ({ type: "ema", params: { source: "close", length } });
@@ -110,7 +111,8 @@ export function buildGuidedStrategy(answers = {}) {
   const style = GUIDED_STYLES.find((s) => s.key === answers.style) || GUIDED_STYLES[0];
   const pace = GUIDED_PACES.find((p) => p.key === answers.pace) || GUIDED_PACES[1];
   const risk = GUIDED_RISK.find((r) => r.key === answers.risk) || GUIDED_RISK[1];
-  const options = market === "stocks" && answers.instrument === "options";
+  const wantsOptions = market === "stocks" && answers.instrument === "options";
+  const options = wantsOptions && hasLiquidOptions(symbol);
   const account = market === "stocks" ? (capital < MARGIN_MINIMUM || answers.account === "cash" ? "cash" : "margin") : "margin";
 
   const r = recipe(style.key, pace.key, risk.key === "careful");
@@ -154,6 +156,8 @@ export function buildGuidedStrategy(answers = {}) {
   strategy.description = `Made with the guided builder. ${summary.join(" ")}`.slice(0, 1000);
 
   const warnings = [];
+  if (wantsOptions && !options)
+    warnings.push(`${symbol} isn't among the US stocks and ETFs with the most options trading, so this uses shares instead.`);
   if (market === "stocks" && capital < MARGIN_MINIMUM && answers.account === "margin")
     warnings.push(`Margin accounts need at least ${money(MARGIN_MINIMUM)}, so this uses a cash account.`);
   if (market === "stocks" && account === "cash" && pace.key === "intraday" && !options)

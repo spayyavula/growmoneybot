@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import {
   defaultStrategy, normalizeStrategy, TEMPLATES, INTERVALS, QUICK_SYMBOLS, runBacktest, generatePine,
   loadCandles, tradingViewUrl, isIntraday, strategyChartSeries, tradeMarkers, webhookUrl, fmt,
-  SMALL_ACCOUNT_PRESETS, applySmallAccountPreset, costCheck,
+  SMALL_ACCOUNT_PRESETS, applySmallAccountPreset, costCheck, optionsProblem,
 } from "@gmb/core";
 import { api, SITE_ORIGIN } from "../../src/api.js";
 import { useAuth } from "../../src/auth.js";
@@ -194,6 +194,7 @@ export default function StrategyScreen() {
                   Backtests run here; change the options settings on the web. Option prices are model estimates.
                 </Note>
               )}
+              {s.instrument === "options" && optionsProblem(s) ? <Note warn>{optionsProblem(s)}</Note> : null}
               <SectionTitle>Risk & costs</SectionTitle>
               <Select
                 label="Small account preset" value="" title="Small account preset"

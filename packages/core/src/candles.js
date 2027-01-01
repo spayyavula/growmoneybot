@@ -2,7 +2,7 @@ import { INTERVALS } from "./catalog.js";
 
 export const QUICK_SYMBOLS = {
   crypto: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT"],
-  stocks: ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "TSLA"],
+  stocks: ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "TSLA"], // all on the liquid options list
 };
 
 // Load candles for a strategy/data-source description using an API client.

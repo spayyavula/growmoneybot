@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { normalizeOptions } from "@gmb/core";
+import { normalizeOptions, optionsProblem } from "@gmb/core";
 import mongoose from "mongoose";
 import Strategy from "../models/Strategy.js";
 import { connectDB } from "../db.js";
@@ -45,6 +45,8 @@ function cleanBody(body = {}) {
   if (body.instrument !== undefined) {
     out.instrument = body.instrument === "options" ? "options" : undefined;
     out.options = out.instrument ? normalizeOptions(body.options) : undefined;
+    const problem = out.instrument && body.symbol !== undefined && optionsProblem(body);
+    if (problem) throw Object.assign(new Error(problem), { status: 400 });
   }
   if (body.entry !== undefined) out.entry = cleanGroup(body.entry);
   if (body.exit !== undefined) out.exit = cleanGroup(body.exit);

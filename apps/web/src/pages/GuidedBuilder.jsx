@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   QUICK_SYMBOLS, GUIDED_STYLES, GUIDED_PACES, GUIDED_RISK, MARGIN_MINIMUM, buildGuidedStrategy,
-  loadCandles, runBacktest, costCheck, fmt,
+  loadCandles, runBacktest, costCheck, fmt, hasLiquidOptions,
 } from "@gmb/core";
 import * as api from "../api.js";
 import { EquityChart } from "../components/app/PriceChart.jsx";
@@ -188,11 +188,13 @@ export default function GuidedBuilder() {
             <>
               <h3>Trade shares or options?</h3>
               <div className="choice-grid two" role="radiogroup" aria-label="Instrument">
-                <Choice on={a.instrument !== "options"} onClick={() => set({ instrument: "shares" })} title="Shares">
+                <Choice on={a.instrument !== "options" || !hasLiquidOptions(a.symbol)} onClick={() => set({ instrument: "shares" })} title="Shares">
                   <span>Buy and sell the stock itself. Simple, and losses grow only as fast as the price falls.</span>
                 </Choice>
-                <Choice on={a.instrument === "options"} onClick={() => set({ instrument: "options" })} title="Options spreads" aside="Advanced">
-                  <span>Each signal buys a small call spread instead. You can lose all you paid for it, but never more.</span>
+                <Choice on={a.instrument === "options" && hasLiquidOptions(a.symbol)} onClick={() => set({ instrument: "options" })} title="Options spreads" aside="Advanced" disabled={!hasLiquidOptions(a.symbol)}>
+                  <span>{hasLiquidOptions(a.symbol)
+                    ? "Each signal buys a small call spread instead. You can lose all you paid for it, but never more."
+                    : `Not available for ${a.symbol || "this symbol"}: only the US stocks and ETFs with the most options trading are supported.`}</span>
                 </Choice>
               </div>
             </>

@@ -64,6 +64,8 @@ export function createApi({ baseUrl = "/api", getToken = () => null, onUnauthori
     // Market data & signals
     getCandles: ({ market, symbol, interval, bars }) =>
       request(`/market/candles?${q({ market, symbol, interval, bars: String(bars) })}`),
+    // Listed option contracts a strategy would open now: { direction, structure, delta, spreadWidth, dte }
+    getOptionContracts: (params) => request(`/market/options?${q(params)}`),
     // Expert program
     getExpertMe: () => request("/experts/me"),
     applyExpert: (body) => request("/experts/apply", { method: "POST", body }),

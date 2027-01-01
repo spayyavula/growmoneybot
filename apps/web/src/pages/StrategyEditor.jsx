@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import {
   defaultStrategy, normalizeStrategy, TEMPLATES, runBacktest, generatePine,
   loadCandles, tradingViewUrl, isIntraday, strategyChartSeries, tradeMarkers, webhookUrl, fmt,
-  SMALL_ACCOUNT_PRESETS, applySmallAccountPreset, OPTION_DEFAULTS,
+  SMALL_ACCOUNT_PRESETS, applySmallAccountPreset, OPTION_DEFAULTS, optionsProblem,
 } from "@gmb/core";
 import * as api from "../api.js";
 import RuleEditor from "../components/app/RuleEditor.jsx";
@@ -11,7 +11,7 @@ import DataSource from "../components/app/DataSource.jsx";
 import PriceChart, { EquityChart } from "../components/app/PriceChart.jsx";
 import { MetricsGrid, TradesTable } from "../components/app/Results.jsx";
 import CostCheck from "../components/app/CostCheck.jsx";
-import { OptionsPreview, OptionsCostCheck, OptionsTradesTable, EstimateNote } from "../components/app/OptionsResults.jsx";
+import { OptionsPreview, ListedContracts, OptionsCostCheck, OptionsTradesTable, EstimateNote } from "../components/app/OptionsResults.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
 // Phones show one view at a time; wide screens show the builder beside the output tabs.
@@ -43,6 +43,7 @@ export default function StrategyEditor() {
   const setRisk = (k, v) => setS((prev) => ({ ...prev, risk: { ...prev.risk, [k]: v === "" ? "" : Number(v) } }));
   const setOpt = (k, v) => setS((prev) => ({ ...prev, options: { ...OPTION_DEFAULTS, ...prev.options, [k]: k === "structure" || v === "" ? v : Number(v) } }));
   const isOptions = s.instrument === "options";
+  const optProblem = isOptions ? optionsProblem(s) : null;
   const opt = { ...OPTION_DEFAULTS, ...s.options };
   const outputTab = view === "rules" ? "results" : view; // on wide screens the output panel never shows "rules"
 
@@ -170,6 +171,7 @@ export default function StrategyEditor() {
                 ))}
               </div>
               {isOptions && <p className="muted tiny">The rules run on the stock; each trade opens an options position. Long buys calls, short buys puts.</p>}
+              {optProblem && <p className="note warn tiny" role="status">{optProblem}</p>}
             </>
           )}
 
@@ -278,6 +280,7 @@ export default function StrategyEditor() {
                   <>
                     <OptionsCostCheck m={run.result.metrics} />
                     <OptionsPreview preview={run.result.options.preview} capital={run.strategy.risk.initialCapital} settings={run.result.options.settings} />
+                    {run.strategy.market === "stocks" && <ListedContracts strategy={run.strategy} />}
                   </>
                 ) : (
                   <CostCheck m={run.result.metrics} settlement={run.result.settlement} strategy={run.strategy} />
