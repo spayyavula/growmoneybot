@@ -6,7 +6,8 @@
 [build.environment]
   NODE_VERSION = "22"
   # Only install the web app, shared core and server deps on Netlify — skips the Expo app
-  NPM_FLAGS = "--workspace=@gmb/web --workspace=@gmb/core --include-workspace-root"
+  # --include=dev: Vite is a dev dependency, and npm skips those when NODE_ENV=production
+  NPM_FLAGS = "--workspace=@gmb/web --workspace=@gmb/core --include-workspace-root --include=dev"
 
 [functions]
   node_bundler = "esbuild"
