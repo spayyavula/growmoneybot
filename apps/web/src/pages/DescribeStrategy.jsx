@@ -137,7 +137,7 @@ export default function DescribeStrategy() {
           </section>
 
           <section className="panel">
-            <div className="tabs" role="tablist">
+            <div className="seg" role="tablist">
               <button role="tab" aria-selected={tab === "backtest"} className={tab === "backtest" ? "on" : ""} onClick={() => setTab("backtest")}>Backtest</button>
               <button role="tab" aria-selected={tab === "pine"} className={tab === "pine" ? "on" : ""} onClick={() => setTab("pine")}>Pine Script</button>
             </div>
