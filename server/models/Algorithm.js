@@ -16,6 +16,10 @@ const verificationSchema = new mongoose.Schema({
   to: Number,
   bars: Number,
   verifiedAt: Date,
+  // Derived from the equity curve; not part of the receipt
+  risk: Mixed,
+  monthly: Mixed,
+  benchmarks: Mixed,
 }, { _id: false });
 
 // Forward performance since the publish date, refreshed from fresh market data
@@ -28,6 +32,8 @@ const liveSchema = new mongoose.Schema({
   openTrade: Mixed,
   bars: Number,
   lastBarTime: Number, // newest completed bar seen (unix s); a refresh is due once the next bar closes
+  risk: Mixed,
+  benchmarks: Mixed,
   updatedAt: Date,
   error: String,
   notifiedThrough: Number, // key (bar time, unix s) of the newest trade event already alerted to followers
@@ -65,6 +71,8 @@ const algorithmSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Ranking: live risk-adjusted return once proven, otherwise the backtest's at half weight
+    rankScore: { type: Number, default: null },
     followers: { type: Number, default: 0 },
     copies: { type: Number, default: 0 },
   },
@@ -72,5 +80,6 @@ const algorithmSchema = new mongoose.Schema(
 );
 
 algorithmSchema.index({ status: 1, "live.updatedAt": 1 });
+algorithmSchema.index({ status: 1, rankScore: -1 });
 
 export default mongoose.models.Algorithm || mongoose.model("Algorithm", algorithmSchema);
