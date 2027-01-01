@@ -7,6 +7,7 @@ import Strategy from "../models/Strategy.js";
 import { sendPush, signalNotification } from "../push.js";
 import { connectDB } from "../db.js";
 import { requireAuth, wrap } from "../auth.js";
+import { limit } from "../rateLimit.js";
 
 export const webhookRouter = Router();
 export const signalsRouter = Router();
@@ -20,10 +21,11 @@ const str = (v, max) => (v == null ? undefined : String(v).slice(0, max));
  */
 webhookRouter.post(
   "/tv/:token",
+  (req, res, next) => (/^[a-f0-9]{48}$/.test(req.params.token) ? next() : res.status(404).json({ ok: false })),
+  limit("webhook", { max: 120, windowSec: 60, by: (req) => req.params.token }),
   express.text({ type: "*/*", limit: "8kb" }),
   wrap(async (req, res) => {
     const token = req.params.token;
-    if (!/^[a-f0-9]{48}$/.test(token)) return res.status(404).json({ ok: false });
     await connectDB();
     const user = await User.findOne({ webhookToken: token }).select("_id notifyOnSignals devices").lean();
     if (!user) return res.status(404).json({ ok: false });

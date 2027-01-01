@@ -1,7 +1,7 @@
 // Marketplace verification: the server fetches its own market data, runs the shared backtest
 // engine, freezes the rules + dataset, and keeps a forward (live) track record.
 import {
-  verifyBacktest, livePerformance, strategySpec, candleRows, downsample, slimTrades, smallAccountFit,
+  verifyBacktest, livePerformance, strategySpec, candleRows, rowsToCandles, downsample, slimTrades, smallAccountFit,
   LIVE_WARMUP_BARS, MIN_VERIFIED_TRADES, riskProfile, monthlyReturns, holdCurve, marketBenchmark,
 } from "@gmb/core";
 import Algorithm from "./models/Algorithm.js";
@@ -42,9 +42,12 @@ async function benchmarks({ market, symbol, interval }, candles, initial) {
   if (bm.symbol !== symbol && candles.length > 1) {
     try {
       const from = candles[0].time, to = candles[candles.length - 1].time;
-      const bc = (await getCandles({ market, symbol: bm.symbol, interval, bars: Math.min(MAX_BARS, candles.length + 10), completeOnly: true }))
+      // Candles are fetched backwards from now, so reach past any bars since `to`
+      const since = Math.max(0, Math.ceil((Date.now() / 1000 - to) / INTERVAL_SECONDS[interval]));
+      const bc = (await getCandles({ market, symbol: bm.symbol, interval, bars: Math.min(MAX_BARS, candles.length + since + 10), completeOnly: true }))
         .filter((c) => c.time >= from && c.time <= to);
-      pack("market", bm.label, bm.symbol, holdCurve(bc, initial));
+      // A benchmark that misses the start of the period would compare different dates
+      if (bc.length >= candles.length * 0.9) pack("market", bm.label, bm.symbol, holdCurve(bc, initial));
     } catch { /* benchmark unavailable: show the algorithm without it */ }
   }
   return out;
@@ -90,6 +93,23 @@ export async function saveDataset(algorithmId, version, dataHash, rows) {
   );
 }
 
+/**
+ * Algorithms published before risk stats existed: work them out from the frozen dataset.
+ * The receipt doesn't change; these numbers were never part of it.
+ */
+async function backfillRisk(algo) {
+  const ds = await AlgoDataset.findOne({ algorithm: algo._id, version: algo.version }).lean();
+  if (!ds) return;
+  const rows = [];
+  for (let i = 0; i < ds.flat.length; i += 6) rows.push(ds.flat.slice(i, i + 6));
+  const candles = rowsToCandles(rows);
+  const v = await verifyBacktest(algo.spec, candles);
+  if (v.dataHash !== algo.verification.dataHash || v.specHash !== algo.verification.specHash) return;
+  algo.verification.monthly = monthlyReturns(v.result.equity);
+  algo.verification.benchmarks = await benchmarks(algo, candles, algo.spec.risk.initialCapital);
+  algo.verification.risk = riskProfile(v.result.equity, algo.interval);
+}
+
 // Refresh when a new bar should have closed since the last one seen (see isLiveDue)
 export const isLiveStale = (algo) =>
   isLiveDue(algo.live, INTERVAL_SECONDS[algo.interval] || 86400, Math.floor(Date.now() / 1000));
@@ -133,6 +153,8 @@ export async function refreshLive(algo) {
       lastBarTime: candles.length ? candles[candles.length - 1].time : undefined,
       notifiedThrough: Math.max(sel.watermark, Number.isFinite(prev.notifiedThrough) ? prev.notifiedThrough : -Infinity),
     };
+    if (algo.verification && !algo.verification.risk)
+      await backfillRisk(algo).catch((err) => console.error("Risk backfill failed", String(algo._id), err.message));
     algo.rankScore = rankScore(algo);
   } catch (err) {
     // Keep the last good result; record the problem and try again next time

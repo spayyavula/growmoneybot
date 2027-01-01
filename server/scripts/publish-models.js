@@ -6,7 +6,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { connectDB } from "../db.js";
-import { snapshot, saveDataset, PublishError } from "../algorithms.js";
+import { snapshot, saveDataset, rankScore, PublishError } from "../algorithms.js";
 import Algorithm from "../models/Algorithm.js";
 import Strategy from "../models/Strategy.js";
 import User from "../models/User.js";
@@ -18,11 +18,16 @@ const publish = process.argv.includes("--publish");
 const fmt = (v, d = 1) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(d));
 
 async function houseExpert() {
+  // Nobody signs in as this account: each run sets a random password that is never stored
+  const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
   let user = await User.findOne({ email: HOUSE_EMAIL });
   if (!user) {
-    // Nobody signs in as this account: the password is random and never stored anywhere
-    const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
     user = await User.create({ email: HOUSE_EMAIL, name: "GrowMoneyBot Research", passwordHash });
+  } else if (user.expert?.status !== "approved") {
+    // Someone else's sign-up, or an admin revoked it: either way an admin has to decide
+    throw new Error(`${HOUSE_EMAIL} exists but isn't an approved expert (status: ${user.expert?.status || "none"}). Approve it in the admin page first.`);
+  } else {
+    user.passwordHash = passwordHash;
   }
   user.expert = {
     ...(user.expert?.toObject?.() ?? {}),
@@ -35,22 +40,25 @@ async function houseExpert() {
 }
 
 async function publishOne(user, model, snap) {
+  const existing = await Algorithm.findOne({ author: user._id, name: model.name });
+  // Unlisting or removing a listing is a person's decision; only they can undo it
+  if (existing && existing.status !== "published") return `skipped (${existing.status})`;
   const strategyFields = toStrategy(model);
   const strategy = await Strategy.findOneAndUpdate(
     { user: user._id, name: model.name }, { $set: { ...strategyFields, user: user._id } }, { upsert: true, new: true }
   );
   const listing = { name: model.name, summary: model.summary, description: model.description ?? "", tags: model.tags };
-  const existing = await Algorithm.findOne({ author: user._id, name: model.name });
 
   if (!existing) {
     const algo = await Algorithm.create({
       author: user._id, strategy: strategy._id, ...listing, ...snap.fields,
       version: 1, publishedAt: new Date(), live: { since: new Date(), started: false },
+      rankScore: rankScore(snap.fields),
     });
     await saveDataset(algo._id, 1, snap.fields.verification.dataHash, snap.rows);
     return "created";
   }
-  Object.assign(existing, listing, { status: "published" });
+  Object.assign(existing, listing);
   if (existing.verification?.specHash === snap.fields.verification.specHash) {
     await existing.save();
     return "unchanged rules";
@@ -61,7 +69,7 @@ async function publishOne(user, model, snap) {
     specHash: existing.verification?.specHash, dataHash: existing.verification?.dataHash,
     receiptHash: existing.verification?.receiptHash, verifiedMetrics: existing.verification?.metrics, liveMetrics: existing.live?.metrics,
   });
-  Object.assign(existing, snap.fields, { version: existing.version + 1, publishedAt: new Date(), live: { since: new Date(), started: false } });
+  Object.assign(existing, snap.fields, { version: existing.version + 1, publishedAt: new Date(), live: { since: new Date(), started: false }, rankScore: rankScore(snap.fields) });
   await existing.save();
   await saveDataset(existing._id, existing.version, snap.fields.verification.dataHash, snap.rows);
   return `new version ${existing.version}`;
@@ -94,4 +102,4 @@ if (publish) {
   const user = await houseExpert();
   for (const { model, snap } of ok) console.log(`${model.name}: ${await publishOne(user, model, snap)}`);
 }
-process.exit(0);
+process.exit(results.some((r) => r.error) ? 1 : 0);

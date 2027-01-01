@@ -1,11 +1,12 @@
 import { Router } from "express";
 import Subscriber from "../models/Subscriber.js";
 import { connectDB } from "../db.js";
+import { limit } from "../rateLimit.js";
 
 const router = Router();
 
 // POST /api/subscribers  -> join the waitlist
-router.post("/", async (req, res) => {
+router.post("/", limit("subscribe", { max: 10, windowSec: 3600 }), async (req, res) => {
   try {
     await connectDB();
     const { name, email, interest } = req.body || {};

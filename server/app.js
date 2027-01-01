@@ -11,6 +11,7 @@ import expertsRouter from "./routes/experts.js";
 import marketplaceRouter from "./routes/marketplace.js";
 import adminRouter from "./routes/admin.js";
 import describeRouter from "./routes/describe.js";
+import { connectDB } from "./db.js";
 import { webhookRouter, signalsRouter } from "./routes/webhooks.js";
 
 const app = express();
@@ -30,6 +31,18 @@ api.use(express.json({ limit: "200kb" }));
 api.get("/health", (_req, res) =>
   res.json({ ok: true, service: "growmoneybot-api", time: new Date().toISOString() })
 );
+// Checks the database too; /health alone stays up when the database is unreachable
+api.get("/health/db", async (_req, res) => {
+  try {
+    const { connection } = await connectDB();
+    await connection.db.admin().ping();
+    res.json({ ok: true, database: "connected" });
+  } catch (err) {
+    console.error("Database health check failed:", err.name, err.message);
+    // The error's type is enough to tell causes apart; its message can include host names
+    res.status(503).json({ ok: false, database: "unreachable", reason: err.code || err.name });
+  }
+});
 api.use("/subscribers", subscribersRouter);
 api.use("/contact", contactRouter);
 api.use("/auth", authRouter);

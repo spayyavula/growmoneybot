@@ -153,7 +153,7 @@ npm test                 # unit tests (node:test)
 1. Push to GitHub → Netlify **Add new site → Import an existing project**. Build settings come from `netlify.toml`.
 2. **Site configuration → Environment variables**: `MONGODB_URI`, `JWT_SECRET` (48+ random bytes), `CORS_ORIGIN=https://growmoneybot.com`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_FEED=iex`, and optionally `EXPO_ACCESS_TOKEN` (push security).
    `netlify.toml` installs only the web app, core and server on Netlify, so the Expo app doesn't slow web deploys.
-3. Deploy, then check `https://<site>.netlify.app/api/health`.
+3. Deploy, then check `https://<site>.netlify.app/api/health` and `/api/health/db`. If the second one fails, check Network Access in Atlas, and whether the free cluster is paused (Atlas pauses it after 30 idle days).
 4. **Domain management → Add a domain** → `growmoneybot.com` (Netlify DNS, or `A @ 75.2.60.5` + `CNAME www <site>.netlify.app`).
 
 ## TradingView alert setup (what users do)
@@ -179,7 +179,7 @@ Everything else (builder, backtester, Pine export, webhooks) is independent of P
 Lightweight Charts is Apache-2.0 and shows TradingView attribution on the chart, which its license requires.
 
 ## Before going live
-- Add rate limiting (e.g. on login and the webhook) — Netlify functions are stateless, so use a store such as Upstash Redis or Netlify's rate-limit config.
+- Rate limits cover login, sign-up, account deletion, the contact and waitlist forms, and the TradingView webhook (`server/rateLimit.js`, counters in MongoDB).
 - Add password reset and email verification.
 - Mobile: run `eas init`, set up APNs + FCM credentials, and test push on real phones with a development build.
 - App Store / Play listing: describe GrowMoneyBot as an educational backtesting tool (it never places trades), keep the disclaimers, give reviewers a demo login. In-app account deletion is already included (Account tab).

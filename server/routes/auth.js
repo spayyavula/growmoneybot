@@ -3,10 +3,18 @@ import bcrypt from "bcryptjs";
 import User, { newWebhookToken } from "../models/User.js";
 import { connectDB } from "../db.js";
 import { requireAuth, signToken, wrap } from "../auth.js";
+import { clientIp, limit } from "../rateLimit.js";
+
+const emailOf = (req) => String(req.body?.email || "").toLowerCase().trim();
+// Two login limits: a strict one per account from one address, and a looser one per address
+const loginLimits = [
+  limit("login-account", { max: 10, windowSec: 900, by: (req) => [clientIp(req), emailOf(req)] }),
+  limit("login-ip", { max: 60, windowSec: 900 }),
+];
 
 const router = Router();
 
-router.post("/signup", wrap(async (req, res) => {
+router.post("/signup", limit("signup", { max: 10, windowSec: 3600 }), wrap(async (req, res) => {
   await connectDB();
   const { name, email, password } = req.body || {};
   if (typeof password !== "string" || password.length < 8)
@@ -23,7 +31,7 @@ router.post("/signup", wrap(async (req, res) => {
   }
 }));
 
-router.post("/login", wrap(async (req, res) => {
+router.post("/login", loginLimits, wrap(async (req, res) => {
   await connectDB();
   const { email, password } = req.body || {};
   const user = await User.findOne({ email: String(email || "").toLowerCase().trim() }).select("+passwordHash");
@@ -52,7 +60,7 @@ router.put("/settings", requireAuth, wrap(async (req, res) => {
 
 // Permanently delete the account and everything stored for it (required by the App Store).
 // Requires the current password so a stolen session token alone can't wipe an account.
-router.delete("/account", requireAuth, wrap(async (req, res) => {
+router.delete("/account", requireAuth, limit("delete-account", { max: 10, windowSec: 900, by: (req) => req.userId }), wrap(async (req, res) => {
   await connectDB();
   const user = await User.findById(req.userId).select("+passwordHash");
   if (!user) return res.status(401).json({ ok: false, error: "Account not found" });
