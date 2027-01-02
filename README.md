@@ -28,6 +28,7 @@ growmoneybot/                      npm workspaces monorepo
 | Price data | `/api/market/candles` — crypto from Binance.US (no key), US stocks from Alpaca (free key) |
 | Pine export | Generated on the device from the same rules the backtester uses |
 | TradingView alerts | TradingView → `POST /api/webhooks/tv/<user token>` → stored → Expo push to the user's phones |
+| Pine lessons | Web only — exercises run in the browser with PineTS; finished lessons are saved to the account |
 | Pine Lab | Web only — PineTS runs the user's Pine Script in the browser |
 
 ### Mobile-first web
@@ -50,6 +51,12 @@ builder and results sit side by side. The site is also installable as a PWA (man
 - **Fallback:** without a key, over the daily limit, or if the API fails, the built-in parser (`parseStrategyText`) reads common phrasings: crossovers, RSI/MACD/Bollinger/Stochastic/ATR levels, "and/or", stop loss, take profit, position size and capital.
 - **Validation:** whatever the translator returns goes through `fromDescriptionJson`. Unknown indicators and comparisons are dropped and listed, numbers are clamped to the engine's limits, and anything the text leaves open uses the starter defaults.
 - **Results:** the page shows how the text was read (rules, "filled in for you", "left out"), runs the normal backtest, and generates Pine Script with the normal generator. The Pine Script therefore always matches the backtest. *Save and open in the builder* keeps it.
+
+### Pine Script course
+`/app/pine/learn`: 12 short lessons from the first `plot()` to a strategy with exits, costs and webhook alerts. Each has runnable examples and one exercise.
+- **Content and checker:** `packages/core/src/pineLessons.js`. An answer passes when it draws the same values and makes the same trades as the lesson's solution on fixed practice prices, so it can be written any way. `must` patterns cover what output can't show, such as using `input.int()`.
+- **Adding a lesson:** add an entry to `PINE_LESSONS`. `server/pineLessons.test.js` checks that its examples run, its solution passes and its starter doesn't. Don't change an `id`, since finished lessons are stored by id.
+- **Limits:** PineTS accepts some code TradingView rejects, and snippets without `run: true` are fragments for reading only.
 
 ### Guided builder (beginners)
 `/app/strategies/guided` walks a new trader through five steps and produces a complete strategy:
@@ -93,6 +100,7 @@ stop loss and take profit.
 | GET/POST | `/api/strategies` | ✓ | List / create |
 | GET/PUT/DELETE | `/api/strategies/:id` | ✓ | Read / update / delete |
 | POST | `/api/strategies/:id/backtest` | ✓ | Save latest backtest metrics |
+| PUT | `/api/auth/pine-lessons` | ✓ | `{ lessonId }` — mark a Pine Script lesson as finished |
 | GET/POST, PUT/DELETE | `/api/pine`, `/api/pine/:id` | ✓ | Saved Pine Lab scripts |
 | PUT | `/api/auth/settings` | ✓ | `{ notifyOnSignals }` push on/off |
 | DELETE | `/api/auth/account` | ✓ | `{ password }` — deletes the account and all its data |
@@ -169,8 +177,8 @@ available from LuxAlgo). Running AGPL code in a hosted product generally obliges
 source code to users. Before launching, either get legal advice and comply, buy a commercial license, or
 remove the module:
 
-- delete `apps/web/src/engine/pineRunner.js` and `apps/web/src/pages/PineLab.jsx`
-- remove the `/app/pine` route in `apps/web/src/App.jsx` and its entry in `NAV` in `AppLayout.jsx`
+- delete `apps/web/src/engine/pineRunner.js`, `apps/web/src/pages/PineLab.jsx`, `PineCourse.jsx`, `PineLesson.jsx` and `server/pineLessons.test.js`
+- remove the `/app/pine` routes in `apps/web/src/App.jsx` and its entry in `NAV` in `AppLayout.jsx`
 - `npm uninstall pinets -w @gmb/web`
 
 The mobile app doesn't include PineTS; its Account tab links to Pine Lab on the web.

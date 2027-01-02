@@ -1,5 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { pineLesson } from "@gmb/core";
 import User, { newWebhookToken } from "../models/User.js";
 import { connectDB } from "../db.js";
 import { requireAuth, signToken, wrap } from "../auth.js";
@@ -54,6 +55,16 @@ router.put("/settings", requireAuth, wrap(async (req, res) => {
   if (typeof req.body?.name === "string") patch.name = req.body.name.slice(0, 80);
   await connectDB();
   const user = await User.findByIdAndUpdate(req.userId, { $set: patch }, { new: true, runValidators: true });
+  if (!user) return res.status(401).json({ ok: false, error: "Account not found" });
+  res.json({ ok: true, user: user.toPublic() });
+}));
+
+// Mark a Pine Script lesson as finished
+router.put("/pine-lessons", requireAuth, wrap(async (req, res) => {
+  const lesson = pineLesson(req.body?.lessonId);
+  if (!lesson) return res.status(400).json({ ok: false, error: "Unknown lesson" });
+  await connectDB();
+  const user = await User.findByIdAndUpdate(req.userId, { $addToSet: { pineLessons: lesson.id } }, { new: true });
   if (!user) return res.status(401).json({ ok: false, error: "Account not found" });
   res.json({ ok: true, user: user.toPublic() });
 }));

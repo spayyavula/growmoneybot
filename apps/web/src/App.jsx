@@ -12,6 +12,8 @@ const StrategyEditor = lazy(() => import("./pages/StrategyEditor.jsx"));
 const GuidedBuilder = lazy(() => import("./pages/GuidedBuilder.jsx"));
 const DescribeStrategy = lazy(() => import("./pages/DescribeStrategy.jsx"));
 const PineLab = lazy(() => import("./pages/PineLab.jsx"));
+const PineCourse = lazy(() => import("./pages/PineCourse.jsx"));
+const PineLesson = lazy(() => import("./pages/PineLesson.jsx"));
 const Signals = lazy(() => import("./pages/Signals.jsx"));
 const Account = lazy(() => import("./pages/Account.jsx"));
 const Marketplace = lazy(() => import("./pages/Marketplace.jsx"));
@@ -40,6 +42,8 @@ export default function App() {
           <Route path="strategies/describe" element={<DescribeStrategy />} />
           <Route path="strategies/:id" element={<StrategyEditor />} />
           <Route path="pine" element={<PineLab />} />
+          <Route path="pine/learn" element={<PineCourse />} />
+          <Route path="pine/learn/:lessonId" element={<PineLesson />} />
           <Route path="signals" element={<Signals />} />
           <Route path="account" element={<Account />} />
           <Route path="marketplace" element={<Marketplace />} />

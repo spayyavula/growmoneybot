@@ -17,7 +17,7 @@ export const api = createApi({ baseUrl: "/api", getToken, onUnauthorized: () => 
 
 export const {
   joinWaitlist, getWaitlistCount, sendContact,
-  signup, login, me, updateSettings, rotateWebhookToken,
+  signup, login, me, updateSettings, completePineLesson, rotateWebhookToken,
   listStrategies, getStrategy, createStrategy, updateStrategy, deleteStrategy, saveBacktestSummary,
   listPine, createPine, updatePine, deletePine,
   getCandles, listSignals, clearSignals,
