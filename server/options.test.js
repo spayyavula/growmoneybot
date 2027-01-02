@@ -66,7 +66,7 @@ const CHOP = Array.from({ length: 40 }, (_, i) => 100 * (1 + 0.012 * Math.sin(i 
 const RALLY = Array.from({ length: 40 }, (_, i) => 106 + i);
 const cross = (op, v) => ({ left: { type: "price", params: { source: "close" } }, op, right: { type: "value", params: { value: v } } });
 const optStrategy = (options = {}, extra = {}) => normalizeStrategy({
-  ...defaultStrategy(), market: "stocks", symbol: "TEST", interval: "1d", instrument: "options",
+  ...defaultStrategy(), market: "stocks", symbol: "AAPL", interval: "1d", instrument: "options",
   entry: { logic: "all", conditions: [cross("crossesAbove", 105)] }, exit: { logic: "any", conditions: [] },
   risk: { initialCapital: 5000 }, options: { takeProfitPct: 0, stopLossPct: 0, ...options }, ...extra,
 });

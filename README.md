@@ -70,6 +70,8 @@ The mapping from answers to rules lives in `packages/core/src/guided.js` (`build
 
 ### Options overlay (estimated prices)
 For US stocks and ETFs, a strategy can **trade as options**: the entry and exit rules still run on the stock, and each trade opens an options position instead of shares.
+- **Liquid names only (`packages/core/src/liquidity.js`):** options are limited to the US stocks and ETFs averaging at least 20,000 option contracts a day on Cboe's exchanges (64 stocks and 27 ETFs; 2026 year to date, as of 28 August). Backtests, saving and the guided builder all apply it. CSV data isn't checked. Refresh the list a few times a year.
+- **Listed contracts (`GET /api/market/options`):** the results can look up the real Alpaca contracts the strategy would open now. It takes the first listed expiry at least *N* days out where every leg has 100+ open interest and a bid-ask gap of at most 10% (or $0.05), and says what fails if none does. Free quotes are approximate (`ALPACA_OPTIONS_FEED=indicative`); `opra` needs a paid plan. It never places orders.
 - **Positions:** a bull call debit spread or long call for long strategies; a bear put debit spread or long put for short ones. All are defined-risk: a trade can lose at most the premium paid.
 - **Choosing contracts:** the bought leg by delta (0.5 ≈ at the money), spreads by dollar width (default $2), and expiry as the first Friday at least *N* days out (default 30).
 - **Sizing:** as many contracts as fit in *max premium per trade* (default 25% of equity). Entries where one contract costs more are skipped and counted, and the results suggest a narrower spread or cheaper stock.
@@ -106,6 +108,7 @@ stop loss and take profit.
 | DELETE | `/api/auth/account` | ✓ | `{ password }` — deletes the account and all its data |
 | POST / DELETE | `/api/devices` | ✓ | Register / remove a phone's Expo push token |
 | GET | `/api/market/candles?market=crypto\|stocks&symbol=&interval=15m\|1h\|4h\|1d\|1w&bars=50-5000` | ✓ | OHLCV candles |
+| GET | `/api/market/options?symbol=&direction=long\|short&structure=spread\|single&delta=&spreadWidth=&dte=` | ✓ | Listed contracts for a strategy, with a liquidity check |
 | POST | `/api/webhooks/tv/:token` | token in URL | TradingView alert receiver (JSON or text) → push notification |
 | GET/DELETE | `/api/signals` | ✓ | Received alerts (kept 90 days) |
 | GET | `/api/marketplace?sort=followers\|live\|verified\|new&market=&q=` | optional | Published algorithms (results only, never rules) |

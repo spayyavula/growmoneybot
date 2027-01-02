@@ -1,4 +1,6 @@
-import { costCheck, fmt } from "@gmb/core";
+import { useEffect, useState } from "react";
+import { CONTRACT_LIMITS, costCheck, fmt } from "@gmb/core";
+import { api } from "../../api.js";
 
 const legName = (l) => `${l.side > 0 ? "Buy" : "Sell"} ${fmt.price(l.strike)} ${l.type}`;
 const expiryLabel = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -76,6 +78,88 @@ export function OptionsPreview({ preview, capital, settings }) {
       ) : (
         <p className="muted tiny">With {fmt.money(capital)} and a {fmt.pct(settings.riskPct, 0)} limit per trade, that's {p.affordableContracts} {p.affordableContracts === 1 ? "contract" : "contracts"}.</p>
       )}
+    </div>
+  );
+}
+
+/** The real listed contracts the strategy would open now, with a liquidity check on each leg. */
+export function ListedContracts({ strategy }) {
+  const [state, setState] = useState({ status: "idle" });
+  useEffect(() => setState({ status: "idle" }), [strategy]);
+  const o = strategy.options;
+
+  const check = async () => {
+    setState({ status: "loading" });
+    try {
+      const data = await api.getOptionContracts({
+        symbol: strategy.symbol, direction: strategy.direction, structure: o.structure, delta: o.delta,
+        spreadWidth: o.spreadWidth, dte: o.dte, feePerContract: o.feePerContract,
+      });
+      setState({ status: "done", data });
+    } catch (e) {
+      setState({ status: "error", msg: e.message });
+    }
+  };
+
+  const d = state.data;
+  const budget = (strategy.risk.initialCapital * o.riskPct) / 100;
+  const count = d?.perContract ? Math.floor(budget / d.perContract) : 0;
+  return (
+    <div className="opt-preview">
+      <div className="opt-preview-head">
+        <h4>Listed contracts right now</h4>
+        <span className="muted small">
+          {d ? `${strategy.symbol} ${fmt.price(d.underlying)} · expires ${expiryLabel(d.expiry)} (${d.dte} days)` : `Find the real ${strategy.symbol} contracts that match these settings and check they're easy to trade.`}
+        </span>
+      </div>
+      {d && (
+        <>
+          <p className={`note tiny ${d.liquid ? "" : "warn"}`}>
+            {d.liquid
+              ? <><b>Passes the liquidity check.</b> Each contract has at least {CONTRACT_LIMITS.minOpenInterest} open and a narrow bid-ask gap.</>
+              : <><b>Doesn't pass the liquidity check.</b> {d.premium == null ? "The quotes don't give a usable price right now." : "Filling this at a fair price could be hard."} Try different days to expiry or a delta closer to 0.5.</>}
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Contract</th><th>Bid</th><th>Ask</th><th>Open interest</th><th>Implied vol</th><th>Check</th></tr></thead>
+              <tbody>
+                {d.legs.map((l) => (
+                  <tr key={l.symbol}>
+                    <td data-label="Contract">{legName(l)}</td>
+                    <td data-label="Bid">{fmt.money(l.bid, 2)}</td>
+                    <td data-label="Ask">{fmt.money(l.ask, 2)}</td>
+                    <td data-label="Open interest">{fmt.num(l.openInterest, 0)}</td>
+                    <td data-label="Implied vol">{l.iv > 0 ? fmt.pct(l.iv * 100, 0) : "—"}</td>
+                    <td data-label="Check" className={l.problems.length ? "neg" : "pos"}>{l.problems.length ? l.problems.join(", ") : "OK"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {d.premium != null && (
+            <>
+              <dl className="opt-figures">
+                <div><dt>Cost per contract</dt><dd>{fmt.money(d.perContract, 2)}</dd></div>
+                <div><dt>Max loss</dt><dd className="neg">{fmt.money(d.maxLoss, 2)}</dd></div>
+                <div><dt>Max profit</dt><dd className="pos">{d.maxProfit == null ? "Unlimited" : fmt.money(d.maxProfit, 2)}</dd></div>
+                <div><dt>Breakeven at expiry</dt><dd>{fmt.price(d.breakeven)}</dd></div>
+              </dl>
+              <p className="muted tiny">
+                {count < 1
+                  ? `One contract costs more than your ${fmt.money(budget)} limit per trade.`
+                  : `Your ${fmt.money(budget)} limit per trade covers ${count} ${count === 1 ? "contract" : "contracts"}.`}
+              </p>
+            </>
+          )}
+          <p className="muted tiny">
+            {d.feed === "opra" ? "Latest exchange quotes." : "Free quotes are approximate."} Check the price at your broker before trading. GrowMoneyBot doesn't place orders.
+          </p>
+        </>
+      )}
+      {state.status === "error" && <p className="form-msg error" role="status">{state.msg}</p>}
+      <div><button type="button" className="btn btn-ghost btn-small" onClick={check} disabled={state.status === "loading"}>
+        {state.status === "loading" ? "Checking…" : d ? "Check again" : "Check listed contracts"}
+      </button></div>
     </div>
   );
 }

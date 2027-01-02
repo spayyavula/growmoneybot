@@ -8,6 +8,7 @@
 //   spread  → bull call debit spread ("long") or bear put debit spread ("short")
 import { ruleSeries } from "./evaluate.js";
 import { computeMetrics } from "./backtest.js";
+import { optionsProblem } from "./liquidity.js";
 import { etOffsetHours, tradingDay, etCloseTime } from "./marketTime.js";
 
 export const OPTION_DEFAULTS = {
@@ -209,8 +210,8 @@ const barStep = (bars) => {
 
 export function runOptionsBacktest(bars, strategy) {
   if (!bars?.length || bars.length < 3) throw new Error("Not enough price data to backtest");
-  if (strategy.market && strategy.market !== "stocks" && strategy.market !== "csv")
-    throw new Error("Options are available for US stocks and ETFs. Switch the market to Stocks.");
+  const problem = optionsProblem(strategy);
+  if (problem) throw new Error(problem);
 
   const o = normalizeOptions(strategy.options);
   const capital = Number(strategy.risk?.initialCapital) || 500;

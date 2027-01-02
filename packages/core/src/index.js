@@ -11,6 +11,9 @@ export {
   OPTION_DEFAULTS, normalizeOptions, bsPrice, bsDelta, normCdf, normInv, strikeForDelta, strikeStep, expiryFor,
   realizedVolSeries, buildStructure, priceStructure, payoffAtExpiry, structureRisk, runOptionsBacktest,
 } from "./options.js";
+export {
+  LIQUID_OPTIONS, CONTRACT_LIMITS, hasLiquidOptions, optionsProblem, checkLeg, pickContracts,
+} from "./liquidity.js";
 export { etOffsetHours, etCloseTime } from "./marketTime.js";
 export { GUIDED_PACES, GUIDED_STYLES, GUIDED_RISK, MARGIN_MINIMUM, buildGuidedStrategy } from "./guided.js";
 export { DESCRIPTION_SCHEMA, DESCRIPTION_PROMPT, DESCRIBE_EXAMPLES, fromDescriptionJson, parseStrategyText } from "./describe.js";

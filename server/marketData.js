@@ -7,7 +7,7 @@ export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-async function fetchJson(url, options) {
+export async function fetchJson(url, options) {
   const res = await fetch(url, { ...options, signal: AbortSignal.timeout(8000) });
   const text = await res.text();
   let body;
@@ -43,10 +43,15 @@ async function cryptoCandles(symbol, interval, bars) {
 // ---- Stocks: Alpaca Market Data v2 (needs free API keys) ------------------
 const ALPACA_TF = { "15m": "15Min", "1h": "1Hour", "4h": "4Hour", "1d": "1Day", "1w": "1Week" };
 
-async function stockCandles(symbol, interval, bars) {
+export function alpacaHeaders() {
   const key = process.env.ALPACA_API_KEY;
   const secret = process.env.ALPACA_API_SECRET;
   if (!key || !secret) throw new HttpError(501, "Stock data isn't configured yet (missing ALPACA_API_KEY / ALPACA_API_SECRET)");
+  return { "APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret };
+}
+
+async function stockCandles(symbol, interval, bars) {
+  const headers = alpacaHeaders();
 
   // Look back far enough to cover `bars` trading periods (markets close nights/weekends)
   const sessionFactor = interval === "1d" || interval === "1w" ? 1.5 : 5;
@@ -68,7 +73,7 @@ async function stockCandles(symbol, interval, bars) {
       sort: "desc",
       ...(pageToken && { page_token: pageToken }),
     });
-    const body = await fetchJson(url, { headers: { "APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret } });
+    const body = await fetchJson(url, { headers });
     const rows = body?.bars?.[symbol] || [];
     for (const b of rows) {
       out.push({ time: Math.floor(Date.parse(b.t) / 1000), open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v });

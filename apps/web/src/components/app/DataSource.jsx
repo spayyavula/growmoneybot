@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { INTERVALS, QUICK_SYMBOLS, parseCandlesCsv } from "@gmb/core";
+import { INTERVALS, LIQUID_OPTIONS, QUICK_SYMBOLS, parseCandlesCsv } from "@gmb/core";
 
 /** Market / symbol / interval / history selector, plus CSV upload. */
 export default function DataSource({ value, onChange }) {
@@ -49,10 +49,15 @@ export default function DataSource({ value, onChange }) {
             <label className="field">
               <span>Symbol</span>
               <input
-                value={value.symbol} autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+                value={value.symbol} list={value.instrument === "options" ? "liquid-options" : undefined} autoCapitalize="characters" autoCorrect="off" spellCheck={false}
                 onChange={(e) => set({ symbol: e.target.value.toUpperCase().replace(/[^A-Z0-9.\-]/g, "") })}
                 placeholder={value.market === "crypto" ? "BTCUSDT" : "AAPL"}
               />
+              {value.instrument === "options" && (
+                <datalist id="liquid-options">
+                  {[...LIQUID_OPTIONS.etfs, ...LIQUID_OPTIONS.stocks].map((x) => <option key={x} value={x} />)}
+                </datalist>
+              )}
             </label>
             <label className="field">
               <span>Timeframe</span>

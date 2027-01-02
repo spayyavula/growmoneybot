@@ -73,6 +73,7 @@ app.use((err, _req, res, _next) => {
   if (err.message && /condition|indicator|comparison/i.test(err.message) && !err.status) {
     return res.status(400).json({ ok: false, error: err.message });
   }
+  if (err.status === 400) return res.status(400).json({ ok: false, error: err.message });
   console.error(err);
   res.status(500).json({ ok: false, error: "Server error, please try again." });
 });
