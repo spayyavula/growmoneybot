@@ -98,8 +98,9 @@ export default function Account() {
 
       <Card>
         <Text style={st.title}>Pine Lab</Text>
-        <Muted small style={{ marginBottom: space.md }}>Run your own Pine scripts on the GrowMoneyBot website.</Muted>
-        <Button title="Open growmoneybot.com" variant="ghost" small onPress={() => Linking.openURL(`${SITE_ORIGIN}/app/pine`)} />
+        <Muted small style={{ marginBottom: space.md }}>Learn Pine Script in short lessons, or run your own scripts, on the GrowMoneyBot website.</Muted>
+        <Button title="Start the lessons" small onPress={() => Linking.openURL(`${SITE_ORIGIN}/app/pine/learn`)} style={{ marginBottom: space.sm }} />
+        <Button title="Open Pine Lab" variant="ghost" small onPress={() => Linking.openURL(`${SITE_ORIGIN}/app/pine`)} />
       </Card>
 
       <Button title="Log out" variant="danger" onPress={confirmLogout} style={{ marginTop: space.sm }} />

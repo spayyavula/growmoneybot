@@ -2,8 +2,8 @@
 // Pine Lab runner — executes user Pine Script in the browser with PineTS.
 //
 // LICENSE NOTE: PineTS is licensed AGPL-3.0 (or commercially by LuxAlgo).
-// This file is the only place it is used. Delete this file, the Pine Lab page
-// and the "pinets" dependency to remove it completely.
+// This file is the only place it is used. Delete this file, the Pine Lab and
+// lesson pages, and the "pinets" dependency to remove it completely.
 // ---------------------------------------------------------------------------
 
 const PALETTE = ["#2962ff", "#ff6d00", "#00897b", "#d81b60", "#8e24aa", "#6d4c41", "#43a047"];
@@ -26,8 +26,8 @@ export async function runPine(code, candles) {
   for (const [title, plot] of Object.entries(ctx.plots || {})) {
     if (title.startsWith("__")) continue;
     const pts = plot.data || [];
-    const sample = pts.find((p) => p.value !== null && p.value !== undefined)?.value;
-    if (typeof sample === "boolean") {
+    // Conditions can be NaN on the first bars, before their indicators have values
+    if (pts.some((p) => typeof p.value === "boolean")) {
       for (const p of pts) {
         if (p.value === true) markers.push({ time: Math.floor(p.time / 1000), position: "belowBar", color: "#7c3aed", shape: "circle", size: 0.5 });
       }

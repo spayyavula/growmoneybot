@@ -386,3 +386,42 @@ code.break { background: var(--bg); padding: 10px 12px; border-radius: 10px; fon
 .describe-grid { display: grid; gap: 14px; }
 .describe-grid > * { min-width: 0; }
 @media (min-width: 1100px) { .describe-grid { grid-template-columns: minmax(320px, 2fr) 3fr; align-items: start; } }
+
+/* Pine Script course */
+.course { max-width: 860px; margin: 0 auto; }
+.course-progress { display: grid; gap: 14px; }
+.course-progress > div { display: grid; gap: 8px; }
+.course-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.course-part { margin: 0 0 4px; font-size: 1.15rem; }
+.course-part + p { margin: 0 0 8px; }
+.lesson-list { list-style: none; margin: 0; padding: 0; }
+.lesson-list li + li { border-top: 0.5px solid var(--sep); }
+.lesson-list a { display: flex; align-items: center; gap: 14px; padding: 12px 0; min-height: var(--tap); color: var(--label); }
+.lesson-list a:hover b { color: var(--accent); }
+.lesson-num {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--fill); font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.lesson-num.done { background: var(--accent); color: var(--on-accent); }
+.lesson-name { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.lesson-time { white-space: nowrap; }
+.lesson-grid { display: grid; gap: 16px; }
+.lesson-grid > *, .lesson-work > * { min-width: 0; }
+.lesson-text { line-height: 1.6; }
+.lesson-text > :first-child { margin-top: 0; }
+.lesson-text p, .lesson-text ul { max-width: 68ch; }
+.lesson-text ul { padding-left: 1.2em; display: grid; gap: 8px; }
+.lesson-code { display: grid; gap: 8px; justify-items: start; margin: 14px 0; }
+.lesson-code .code { width: 100%; }
+.inline-code { font: 0.88em var(--mono); background: var(--fill); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.code-editor.lesson-editor { min-height: 260px; }
+.lesson-next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.lesson-empty { margin: 0 0 12px; }
+@media (min-width: 600px) { .course-progress { grid-template-columns: 1fr auto; align-items: center; } }
+@media (min-width: 1100px) { .lesson-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; } }
+@media (max-width: 599px) {
+  .code-editor.lesson-editor { font-size: 16px; }
+  .lesson-work .code-actions { grid-template-columns: repeat(3, 1fr); }
+  .lesson-work .code-actions > .btn:first-child, .lesson-work .code-actions > .link-btn { grid-column: 1 / -1; }
+  .lesson-work .code-actions .btn-small { padding-inline: 8px; }
+}

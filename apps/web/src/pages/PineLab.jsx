@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import * as api from "../api.js";
 import { runPine, SAMPLE_PINE } from "../engine/pineRunner.js";
-import { loadCandles, tradingViewUrl, tradeMarkers, isIntraday } from "@gmb/core";
+import { loadCandles, tradingViewUrl } from "@gmb/core";
 import DataSource from "../components/app/DataSource.jsx";
-import PriceChart from "../components/app/PriceChart.jsx";
-import { MetricsGrid, TradesTable } from "../components/app/Results.jsx";
+import PineChart from "../components/app/PineChart.jsx";
 
 export default function PineLab() {
   const location = useLocation();
@@ -61,14 +60,6 @@ export default function PineLab() {
     try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
   };
 
-  const chart = useMemo(() => {
-    if (!out) return null;
-    const markers = [...out.markers, ...(out.strategy ? tradeMarkers(out.strategy.trades) : [])];
-    return out.overlay
-      ? { overlays: out.lines, panes: [], markers }
-      : { overlays: [], panes: out.lines.length ? [{ title: "Script", series: out.lines.map((l) => ({ ...l, type: "line" })) }] : [], markers };
-  }, [out]);
-
   return (
     <div>
       <div className="page-head">
@@ -76,6 +67,7 @@ export default function PineLab() {
           <h1>Pine Lab</h1>
           <p className="muted small">Paste a Pine Script v5/v6 indicator or strategy and run it on real price data.</p>
         </div>
+        <Link to="/app/pine/learn" className="btn btn-ghost btn-small">Learn Pine Script</Link>
       </div>
 
       <div className="editor-grid">
@@ -109,12 +101,7 @@ export default function PineLab() {
         <section className="panel output">
           {status.msg && <p className={`form-msg ${status.state}`}>{status.msg}</p>}
           {out ? (
-            <div className="results">
-              {out.warnings.length > 0 && <p className="note warn tiny">{out.warnings.slice(0, 3).map(String).join(" · ")}</p>}
-              {out.strategy && <MetricsGrid m={out.strategy.metrics} />}
-              <PriceChart candles={out.candles} overlays={chart.overlays} panes={chart.panes} markers={chart.markers} />
-              {out.strategy && (<><h4>Trades</h4><TradesTable trades={out.strategy.trades} intraday={isIntraday(out.candles)} /></>)}
-            </div>
+            <PineChart candles={out.candles} out={out} />
           ) : (
             <div className="empty">
               <p>Click <b>Run script</b> to plot your script on the chart.</p>

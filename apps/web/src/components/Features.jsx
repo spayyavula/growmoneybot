@@ -13,7 +13,7 @@ const features = [
   { icon: I.backtest, title: "Realistic backtests", text: "Orders fill at the next bar's open, with fees, stop losses and take profits, the same way TradingView's strategy tester works." },
   { icon: I.code, title: "One-click Pine Script", text: "Every strategy becomes a Pine Script v6 strategy you can paste straight into TradingView." },
   { icon: I.bell, title: "TradingView alerts", text: "Point your TradingView alerts at your personal webhook and see every signal in one place." },
-  { icon: I.lab, title: "Pine Lab", text: "Already have Pine scripts? Paste them in and run them on crypto or stock charts right here." },
+  { icon: I.lab, title: "Learn Pine Script", text: "Take 12 short hands-on lessons, then run your own scripts on crypto or stock charts in Pine Lab." },
   { icon: I.chart, title: "Crypto, stocks & CSV", text: "Backtest on crypto pairs, US stocks, or your own exported price data." },
 ];
 

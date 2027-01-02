@@ -30,6 +30,8 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
     notifyOnSignals: { type: Boolean, default: true },
+    // Pine Script lessons this user has finished (ids from PINE_LESSONS in @gmb/core)
+    pineLessons: { type: [String], default: [] },
     // AI strategy translations used today (see routes/describe.js)
     describeUsage: { day: String, count: { type: Number, default: 0 } },
     // Expert program: traders apply, an admin approves, then they can publish to the marketplace
@@ -56,6 +58,7 @@ userSchema.methods.toPublic = function () {
   return {
     id: this._id, name: this.name, email: this.email, webhookToken: this.webhookToken,
     notifyOnSignals: this.notifyOnSignals !== false, createdAt: this.createdAt,
+    pineLessons: this.pineLessons || [],
     isAdmin: isAdminEmail(this.email),
     expert: this.expertProfile(true),
   };

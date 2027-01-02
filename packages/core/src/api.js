@@ -40,6 +40,7 @@ export function createApi({ baseUrl = "/api", getToken = () => null, onUnauthori
     login: (body) => request("/auth/login", { method: "POST", body, auth: false }),
     me: () => request("/auth/me"),
     updateSettings: (body) => request("/auth/settings", { method: "PUT", body }),
+    completePineLesson: (lessonId) => request("/auth/pine-lessons", { method: "PUT", body: { lessonId } }),
     rotateWebhookToken: () => request("/auth/webhook-token", { method: "POST" }),
     deleteAccount: (password) => request("/auth/account", { method: "DELETE", body: { password } }),
 

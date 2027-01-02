@@ -302,7 +302,7 @@ export default function StrategyEditor() {
             <div className="pine-tab">
               <p className="small" style={{ marginTop: 0 }}>
                 A Pine Script v6 strategy with the same rules, sizing, fees and stop/target logic as the backtest.
-                Paste it into TradingView's Pine Editor and click <b>Add to chart</b>.
+                Paste it into TradingView's Pine Editor and click <b>Add to chart</b>. New to the language? <Link to="/app/pine/learn">Learn Pine Script</Link>.
               </p>
               <div className="code-actions">
                 <button className="btn btn-small" onClick={copyPine}>{copied ? "Copied!" : "Copy Pine Script"}</button>

@@ -18,6 +18,7 @@ export {
   TARGET_VOL_PCT, MAX_RISK_SCALE, riskProfile, riskRating, RISK_LABELS, monthlyReturns, holdCurve, marketBenchmark,
 } from "./risk.js";
 export { generatePine } from "./pine.js";
+export { PINE_COURSE, PINE_LESSONS, pineLesson, practiceCandles, checkPineTask } from "./pineLessons.js";
 export { createApi, webhookUrl } from "./api.js";
 export { loadCandles, tradingViewUrl, isIntraday, QUICK_SYMBOLS } from "./candles.js";
 export { strategyChartSeries, tradeMarkers } from "./chartData.js";
