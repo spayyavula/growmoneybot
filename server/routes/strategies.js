@@ -45,12 +45,16 @@ function cleanBody(body = {}) {
   if (body.instrument !== undefined) {
     out.instrument = body.instrument === "options" ? "options" : undefined;
     out.options = out.instrument ? normalizeOptions(body.options) : undefined;
-    const problem = out.instrument && body.symbol !== undefined && optionsProblem(body);
-    if (problem) throw Object.assign(new Error(problem), { status: 400 });
   }
   if (body.entry !== undefined) out.entry = cleanGroup(body.entry);
   if (body.exit !== undefined) out.exit = cleanGroup(body.exit);
   return out;
+}
+
+// Checked on the whole strategy as it will be stored, not just the fields in the request
+function requireLiquidOptions(s) {
+  const problem = s.instrument === "options" && optionsProblem(s);
+  if (problem) throw Object.assign(new Error(problem), { status: 400 });
 }
 
 const validId = (id) => mongoose.isValidObjectId(id);
@@ -65,7 +69,9 @@ router.post("/", wrap(async (req, res) => {
   await connectDB();
   const count = await Strategy.countDocuments({ user: req.userId });
   if (count >= 200) return res.status(400).json({ ok: false, error: "Strategy limit reached (200)" });
-  const doc = await Strategy.create({ ...cleanBody(req.body), user: req.userId });
+  const draft = new Strategy({ ...cleanBody(req.body), user: req.userId });
+  requireLiquidOptions(draft);
+  const doc = await draft.save();
   res.status(201).json({ ok: true, strategy: doc });
 }));
 
@@ -81,6 +87,11 @@ router.put("/:id", wrap(async (req, res) => {
   if (!validId(req.params.id)) return res.status(404).json({ ok: false, error: "Not found" });
   await connectDB();
   const body = cleanBody(req.body);
+  if (["instrument", "market", "symbol"].some((k) => k in body)) {
+    const saved = await Strategy.findOne({ _id: req.params.id, user: req.userId }).select("instrument market symbol").lean();
+    if (!saved) return res.status(404).json({ ok: false, error: "Not found" });
+    requireLiquidOptions({ ...saved, ...body });
+  }
   const update = { $set: body };
   if ("instrument" in body && !body.instrument) {
     // Switched back to shares: remove the options settings

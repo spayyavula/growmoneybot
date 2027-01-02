@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTRACT_LIMITS, costCheck, fmt } from "@gmb/core";
 import { api } from "../../api.js";
 
@@ -85,19 +85,22 @@ export function OptionsPreview({ preview, capital, settings }) {
 /** The real listed contracts the strategy would open now, with a liquidity check on each leg. */
 export function ListedContracts({ strategy }) {
   const [state, setState] = useState({ status: "idle" });
-  useEffect(() => setState({ status: "idle" }), [strategy]);
+  const latest = useRef(0); // answers to older requests are ignored
+  useEffect(() => { latest.current++; setState({ status: "idle" }); }, [strategy]);
   const o = strategy.options;
 
   const check = async () => {
+    const request = ++latest.current;
+    const finish = (next) => { if (request === latest.current) setState(next); };
     setState({ status: "loading" });
     try {
       const data = await api.getOptionContracts({
         symbol: strategy.symbol, direction: strategy.direction, structure: o.structure, delta: o.delta,
         spreadWidth: o.spreadWidth, dte: o.dte, feePerContract: o.feePerContract,
       });
-      setState({ status: "done", data });
+      finish({ status: "done", data });
     } catch (e) {
-      setState({ status: "error", msg: e.message });
+      finish({ status: "error", msg: e.message });
     }
   };
 
@@ -107,7 +110,7 @@ export function ListedContracts({ strategy }) {
   return (
     <div className="opt-preview">
       <div className="opt-preview-head">
-        <h4>Listed contracts right now</h4>
+        <h4>Listed contracts to open now</h4>
         <span className="muted small">
           {d ? `${strategy.symbol} ${fmt.price(d.underlying)} · expires ${expiryLabel(d.expiry)} (${d.dte} days)` : `Find the real ${strategy.symbol} contracts that match these settings and check they're easy to trade.`}
         </span>
@@ -119,6 +122,11 @@ export function ListedContracts({ strategy }) {
               ? <><b>Passes the liquidity check.</b> Each contract has at least {CONTRACT_LIMITS.minOpenInterest} open and a narrow bid-ask gap.</>
               : <><b>Doesn't pass the liquidity check.</b> {d.premium == null ? "The quotes don't give a usable price right now." : "Filling this at a fair price could be hard."} Try different days to expiry or a delta closer to 0.5.</>}
           </p>
+          {!d.current && (
+            <p className="note warn tiny">
+              <b>These prices aren't current.</b> {d.quoteTime ? `The last quote is from ${fmt.date(d.quoteTime, true)}.` : "The quote has no time on it."} Check again while the US market is open.
+            </p>
+          )}
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Contract</th><th>Bid</th><th>Ask</th><th>Open interest</th><th>Implied vol</th><th>Check</th></tr></thead>

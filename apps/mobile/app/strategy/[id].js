@@ -91,7 +91,9 @@ export default function StrategyScreen() {
 
   const save = async () => {
     setBusy("save"); setError("");
-    const body = { ...normalizeStrategy(s), _id: undefined, user: undefined, lastBacktest: undefined };
+    const clean = normalizeStrategy(s);
+    // "shares" tells the server to drop options settings when a strategy switches back
+    const body = { ...clean, instrument: clean.instrument || "shares", _id: undefined, user: undefined, lastBacktest: undefined };
     try {
       if (savedId) await api.updateStrategy(savedId, body);
       else {
@@ -163,7 +165,7 @@ export default function StrategyScreen() {
               <Segmented
                 options={[["crypto", "Crypto"], ["stocks", "US stocks"]]}
                 value={s.market === "stocks" ? "stocks" : "crypto"}
-                onChange={(m) => set({ market: m, symbol: QUICK_SYMBOLS[m][0] })}
+                onChange={(m) => set({ market: m, symbol: QUICK_SYMBOLS[m][0], ...(m === "crypto" && { instrument: undefined }) })}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingVertical: space.md, alignItems: "center" }}>
                 {QUICK_SYMBOLS[s.market === "stocks" ? "stocks" : "crypto"].map((sym) => (

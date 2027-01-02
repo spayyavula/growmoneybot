@@ -43,7 +43,7 @@ router.get("/options", optionsLimit, wrap(async (req, res) => {
     const found = await getOptionContracts({
       symbol, direction: req.query.direction === "short" ? "short" : "long", options: normalizeOptions(req.query),
     });
-    res.set("Cache-Control", "private, max-age=30");
+    res.set("Cache-Control", "no-store");
     res.json({ ok: true, symbol, ...found });
   } catch (err) {
     if (err instanceof HttpError) return res.status(err.status).json({ ok: false, error: err.message });

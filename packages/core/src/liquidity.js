@@ -42,9 +42,11 @@ export const CONTRACT_LIMITS = {
   minOpenInterest: 100, // contracts outstanding
   maxSpreadPct: 10, // bid-ask width as % of the mid price...
   maxSpreadAbs: 0.05, // ...unless it's no more than this many dollars, for cheap options
+  maxQuoteAgeDays: 4, // covers long weekends; anything older means nobody is quoting it
+  currentQuoteMinutes: 20, // older than this, prices are labeled as not current
 };
 
-/** Liquidity problems with one listed contract ({ bid, ask, openInterest }); empty = liquid. */
+/** Liquidity problems with one listed contract ({ bid, ask, openInterest, quoteAge in seconds }); empty = liquid. */
 export function checkLeg(c) {
   const problems = [];
   if (!(c.openInterest >= CONTRACT_LIMITS.minOpenInterest)) problems.push(`only ${c.openInterest || 0} contracts open`);
@@ -54,14 +56,20 @@ export function checkLeg(c) {
     const pct = (width / ((c.ask + c.bid) / 2)) * 100;
     if (width > CONTRACT_LIMITS.maxSpreadAbs + 1e-9 && pct > CONTRACT_LIMITS.maxSpreadPct) problems.push(`bid-ask gap is ${pct.toFixed(0)}% of the price`);
   }
+  if (c.quoteAge > CONTRACT_LIMITS.maxQuoteAgeDays * 86400) problems.push(`last quote is ${Math.floor(c.quoteAge / 86400)} days old`);
   return problems;
 }
 
+const DELTA_TOLERANCE = 0.07; // how far from the target delta a more liquid contract may be
+
 /**
  * Pick listed contracts for a structure from one expiry's chain.
- *   chain: [{ symbol, type, strike, bid, ask, delta, iv, openInterest, volume }], one type and expiry
- * The bought leg is the contract whose delta is closest to the target; a spread sells the strike
- * closest to `spreadWidth` further out. Returns null when the chain can't form the structure.
+ *   chain: [{ symbol, type, strike, bid, ask, delta, iv, openInterest, volume, quoteAge }], one type and expiry
+ * The bought leg aims for the target delta, and a spread's sold leg for `spreadWidth` further
+ * out. If the closest contracts aren't liquid, nearby ones are tried (delta within 0.07, width
+ * within half the target). Returns the closest match with `liquid: false` when none passes, or
+ * null when the chain can't form the structure. `premium` (buy at the ask, sell at the bid) is
+ * null when the quotes don't give a usable price.
  */
 export function pickContracts(chain, { S, T, direction, options }) {
   const type = direction === "short" ? "put" : "call";
@@ -69,18 +77,30 @@ export function pickContracts(chain, { S, T, direction, options }) {
     if (Number.isFinite(c.delta)) return Math.abs(c.delta);
     return c.iv > 0 ? Math.abs(bsDelta(type, S, c.strike, T, options.ratePct / 100, c.iv)) : null;
   };
-  const closest = (list, dist) => list.reduce((best, c) => (!best || dist(c) < dist(best) ? c : best), null);
+  // Closest first; always keeps the closest one, even when it's outside the tolerance
+  const nearest = (list, dist, tolerance) =>
+    list.map((c) => ({ c, d: dist(c) })).sort((a, b) => a.d - b.d).filter((x, i) => i === 0 || x.d <= tolerance + 1e-9).map((x) => x.c);
   const side = chain.filter((c) => c.type === type);
+  const evaluate = (legs) => {
+    const checked = legs.map((l) => ({ ...l, problems: checkLeg(l) }));
+    const width = legs.length > 1 ? Math.abs(legs[1].strike - legs[0].strike) : null;
+    const debit = legs.reduce((sum, l) => sum + (l.side > 0 ? l.ask : -l.bid), 0);
+    const usable = legs.every((l) => l.bid > 0 && l.ask >= l.bid) && debit > 0 && (width == null || debit < width);
+    return { type, legs: checked, width, premium: usable ? debit : null, liquid: usable && checked.every((l) => !l.problems.length) };
+  };
 
-  const buy = closest(side.filter((c) => sizeOfDelta(c) != null), (c) => Math.abs(sizeOfDelta(c) - options.delta));
-  if (!buy) return null;
-  const legs = [{ ...buy, side: 1 }];
-  if (options.structure === "spread") {
+  let closest = null;
+  const buys = nearest(side.filter((c) => sizeOfDelta(c) != null), (c) => Math.abs(sizeOfDelta(c) - options.delta), DELTA_TOLERANCE);
+  for (const buy of buys) {
     const out = (c) => (type === "call" ? c.strike - buy.strike : buy.strike - c.strike);
-    const sell = closest(side.filter((c) => out(c) > 0), (c) => Math.abs(out(c) - options.spreadWidth));
-    if (!sell) return null;
-    legs.push({ ...sell, side: -1 });
+    const sells = options.structure === "spread"
+      ? nearest(side.filter((c) => out(c) > 0), (c) => Math.abs(out(c) - options.spreadWidth), options.spreadWidth / 2)
+      : [null];
+    for (const sell of sells) {
+      const found = evaluate([{ ...buy, side: 1 }, ...(sell ? [{ ...sell, side: -1 }] : [])]);
+      if (found.liquid) return found;
+      closest ??= found;
+    }
   }
-  const checked = legs.map((l) => ({ ...l, problems: checkLeg(l) }));
-  return { type, legs: checked, liquid: checked.every((l) => !l.problems.length) };
+  return closest;
 }

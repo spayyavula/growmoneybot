@@ -7,8 +7,8 @@ export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-export async function fetchJson(url, options) {
-  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(8000) });
+export async function fetchJson(url, options, timeoutMs = 8000) {
+  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
   const text = await res.text();
   let body;
   try { body = JSON.parse(text); } catch { body = { message: text.slice(0, 200) }; }
